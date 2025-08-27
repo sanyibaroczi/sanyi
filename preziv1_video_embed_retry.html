@@ -1,0 +1,1259 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prezentáció | Térképek + Diagramok (v15 – megosztható link)</title>
+<style>
+:root{ --bg:#0b1020; --card:#111630; --ink:#eaf1ff; --muted:#90a4c6; --a:#5fa8ff; --pitch:#0b2b18; --pitch-img: url('focipalya.png'); }
+*{ box-sizing: border-box; } body{ margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+.header{ position: sticky; top:0; z-index:10; background: linear-gradient(180deg, rgba(11,16,32,.96), rgba(11,16,32,.8)); padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+.header .row{ display:flex; gap:12px; flex-wrap: wrap; align-items: center; }
+select{ background:#0e1530; color:var(--ink); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 10px; min-width:320px; }
+.status{ font-weight:700; padding-left: 6px; }
+.container{ max-width:1400px; margin: 0 auto; padding: 18px; }
+.grid{ display:grid; grid-template-columns: repeat(12, 1fr); gap: 16px; }
+.card{ background: var(--card); border:1px solid rgba(255,255,255,.08); border-radius:16px; padding:14px; }
+.card h3{ margin:6px 0 12px; font-size:18px; color:#eaf1ff; }
+.pitch{ position:relative; background:var(--pitch); border-radius:14px; aspect-ratio:105/68; overflow:hidden; }
+.pitch .field{ position:absolute; inset:0;
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,.05), transparent 70%),
+    linear-gradient(0deg, rgba(255,255,255,.08) 2px, transparent 2px),
+    var(--pitch-img);
+  background-size: 100% 100%, 100% 22px, cover;
+  background-repeat: no-repeat, repeat, no-repeat;
+  background-position: center center, left top, center center;
+  opacity: .95;
+}
+canvas.pitchchart{ position:absolute; inset:0; width:100%; height:100%; }
+.dot{ position:absolute; width:10px; height:10px; border-radius:50%; }
+.line{ position:absolute; height:2px; transform-origin:0 0; }
+.arrow-head{ position:absolute; width:0; height:0; border-top:5px solid transparent; border-bottom:5px solid transparent; border-left:8px solid #fff; }
+.col-span-6{ grid-column: span 6 / span 6; } .col-span-4{ grid-column: span 4 / span 4; } .col-span-12{ grid-column: span 12 / span 12; }
+@media (max-width: 1100px){ .col-span-6{ grid-column: span 12 / span 12; } .col-span-4{ grid-column: span 12 / span 12; } }
+.badges{ display:flex; gap:10px; flex-wrap:wrap; }
+.badge{ background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:999px; padding:6px 10px; font-weight:700; }
+.small{ font-size:12px; color:var(--muted); }
+.legend{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:12px; color:var(--muted); }
+.legend .sw{ width:12px; height:12px; border-radius:3px; display:inline-block; }
+hr.sep{ border:0; border-top:1px solid rgba(255,255,255,.08); margin:12px 0; }
+.hide{ display:none !important; }
+#diag{ display:none; white-space:pre-wrap; background:#0e1530; border:1px solid rgba(255,255,255,.12); padding:10px; border-radius:10px; margin:10px 0; }
+#diag.on{ display:block; }
+.sharewrap{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+.sharewrap input{ background:#0e1530; color:var(--ink); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 10px; min-width:320px; width: clamp(280px, 36vw, 520px); }
+.sharewrap button{ background:#1a2150; color:#eaf1ff; border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:8px 12px; cursor:pointer; }
+.sharewrap button:active{ transform: translateY(1px); }
+</style>
+
+<style id="click-video-css">
+#shots .dot, #passes .dot, #recoveries .dot,
+#shots .line, #passes .line, #recoveries .line,
+#shots .arrow-head, #passes .arrow-head, #recoveries .arrow-head{
+  cursor: pointer;
+}
+#shots .dot:hover, #passes .dot:hover, #recoveries .dot:hover{
+  box-shadow: 0 0 0 3px rgba(255,255,255,.25);
+}
+</style>
+
+
+<style id="embed-player-css">
+#playerDock{
+  position: fixed; right: 12px; bottom: 12px;
+  width: 480px; height: 270px; /* 16:9 */
+  background: #000; border-radius: 10px; overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0,0,0,.28);
+  display: none; z-index: 9999;
+}
+#playerDock .bar{
+  position:absolute; left:0; right:0; top:0; height:34px;
+  background: rgba(17,24,39,.7); color:#fff; display:flex; align-items:center; gap:10px; padding: 6px 10px;
+  font-size: 13px; -webkit-user-select:none; user-select:none;
+}
+#playerDock .bar .title{ flex:1; opacity:.9; }
+#playerDock .bar button{
+  background: rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.15);
+  border-radius: 7px; padding: 4px 8px; cursor: pointer;
+}
+#playerDock .content{ position:absolute; left:0; right:0; top:34px; bottom:0; }
+#ytFrame, #html5player{ width:100%; height:100%; border:0; display:none; }
+@media (max-width: 640px){
+  #playerDock{ width: calc(100vw - 24px); height: calc((100vw - 24px) * 9 / 16); right:12px; left:12px; }
+}
+</style>
+
+</head>
+<body>
+<div class="header">
+  <div class="row">
+    <label id="lbl">Mérkőzés:</label>
+    <select id="matchSelect"><option value="">— betöltés... —</option></select>
+    <div class="sharewrap" id="shareRow" style="display:none">
+      <input id="shareUrl" type="text" readonly value="" />
+      <button id="copyShare">Link másolása</button>
+    </div>
+    <span id="status" class="status"></span>
+  </div>
+</div>
+
+<div class="container">
+  <div id="diag"></div>
+  <div class="badges" id="summaryBadges"></div>
+  <hr class="sep">
+  <div class="grid">
+    <!-- Térképek (mind pályarajz mögött) -->
+    <section class="card col-span-6"><h3>Hőtérkép</h3>
+      <div class="pitch"><div class="field"></div><canvas id="heat" class="pitchchart"></canvas></div>
+    </section>
+    <section class="card col-span-6"><h3>Lövések</h3>
+      <div class="pitch"><div class="field"></div><div id="shots"></div></div>
+      <div class="legend"><span class="sw" style="background:rgb(95,168,255)"></span>Hazai <span class="sw" style="background:rgb(255,114,114)"></span>Vendég</div>
+    </section>
+    <section class="card col-span-6"><h3>Passzok</h3>
+      <div class="pitch"><div class="field"></div><div id="passes"></div></div>
+    </section>
+    <section class="card col-span-6"><h3>Labdaszerzések / Labdavesztések</h3>
+      <div class="pitch"><div class="field"></div><div id="recoveries"></div></div>
+    </section>
+
+    <!-- Diagramok (pitch háttérrel) -->
+    <section class="card col-span-4"><h3>Oszlop: Lövések / Kaput talált</h3>
+      <div class="pitch"><div class="field"></div><canvas id="barShots" class="pitchchart"></canvas></div>
+    </section>
+    <section class="card col-span-4"><h3>Oszlop: xG</h3>
+      <div class="pitch"><div class="field"></div><canvas id="barXg" class="pitchchart"></canvas></div>
+    </section>
+    <section class="card col-span-4"><h3>Oszlop: Szögletek</h3>
+      <div class="pitch"><div class="field"></div><canvas id="barCorners" class="pitchchart"></canvas></div>
+    </section>
+    <section class="card col-span-6"><h3>Fánk: Passz pontosság – Hazai</h3>
+      <div class="pitch"><div class="field"></div><canvas id="donutHome" class="pitchchart"></canvas></div>
+    </section>
+    <section class="card col-span-6"><h3>Fánk: Passz pontosság – Vendég</h3>
+      <div class="pitch"><div class="field"></div><canvas id="donutAway" class="pitchchart"></canvas></div>
+    </section>
+    <section class="card col-span-12"><h3>Kör: Eseménytípus megoszlás (összes)</h3>
+      <div class="pitch" style="aspect-ratio:2/1"><div class="field"></div><canvas id="pieEvents" class="pitchchart"></canvas></div>
+    </section>
+  </div>
+</div>
+
+<script>
+// ======== DIAG ========
+const DIAG = [];
+function logd(){ try{ document.getElementById('diag').textContent = DIAG.join('\n'); }catch(_){} }
+function addd(s){ DIAG.push(s); logd(); }
+(function(){ if (new URLSearchParams(location.search).get('debug')==='1'){ document.getElementById('diag').classList.add('on'); } })();
+
+// ---- Állítható pályarajz: ?pitch_img=URL + 404 fallback (focipalya -> palyarajz) ----
+(function(){
+  const params = new URLSearchParams(location.search);
+  const base = (params.get('base') || '').replace(/\/+$/,'');
+  const cand = [];
+  const p = params.get('pitch_img');
+  if (p) cand.push(p);
+  cand.push('focipalya.png');  // alap
+  cand.push('palyarajz.png');  // kompat
+  if (base){ cand.push(base+'/focipalya.png'); cand.push(base+'/palyarajz.png'); }
+  cand.push('/focipalya.png'); cand.push('/palyarajz.png');
+
+  (async function tryLoad(){
+    for (const u of cand){
+      try{
+        await new Promise((resolve, reject)=>{
+          const img = new Image();
+          img.onload = ()=>resolve();
+          img.onerror = ()=>reject(new Error('404'));
+          img.src = u + (u.includes('?')?'&':'?') + 'v='+Date.now();
+        });
+        document.documentElement.style.setProperty('--pitch-img', 'url("'+u.replace(/"/g,'\\"')+'")');
+        window.__usedPitchImg = u;
+        addd('[pitch] OK: '+u);
+        return;
+      }catch(e){ addd('[pitch] FAIL: '+u+' -> '+e.message); }
+    }
+    addd('[pitch] nincs elérhető pályarajz (marad az alap grid)');
+  })();
+})();
+
+// ---- Egyszerű EGYMECCSES mód ----
+const params = new URLSearchParams(location.search);
+const EVENTS_URL = params.get('events_url');
+const TITLE = params.get('title') || params.get('match_label') || '';
+const AUTOSELECT = params.get('autoselect') === '1';
+
+const BASE = (params.get('base') || '').replace(/\/+$/,'');
+const FORCED_LIST = params.get('matches_url') || '';
+const API_OVERRIDE = params.get('api') || '';
+
+// Inline list overrides (ha nincs endpointod):
+let INLINE_LIST = null;
+try{
+  const mj = params.get('matches_json');
+  if (mj){ INLINE_LIST = JSON.parse(mj); addd('[list] inline matches_json használva'); }
+  const mb = params.get('matches_b64');
+  if (!INLINE_LIST && mb){
+    const s = atob(mb.replace(/-/g,'+').replace(/_/g,'/'));
+    INLINE_LIST = JSON.parse(s); addd('[list] inline matches_b64 használva');
+  }
+}catch(e){ addd('[list] inline JSON hiba: '+e.message); }
+
+const LIST_CANDIDATES = FORCED_LIST ? [FORCED_LIST] : [
+  BASE && (BASE + '/matches.php'),
+  BASE && (BASE + '/api/matches.php'),
+  BASE && (BASE + '/matches.json'),
+  BASE && (BASE + '/api/matches'),
+  'matches.php', './matches.php', '../matches.php',
+  'api/matches.php', './api/matches.php', '../api/matches.php',
+  '/api/matches.php'
+].filter(Boolean);
+
+(function(){
+  const $ = (s,r)=> (r||document).querySelector(s);
+  const setStatus = (m,isErr)=> { const s=$('#status'); s.textContent = m||''; s.style.color = isErr?'#ff8b8b':'#6fdc8c'; };
+
+  let data = [];
+  let lastEventsUrl = null; // sikeres forrás URL
+
+  async function fetchJson(url){
+    const res = await fetch(url, { credentials:'include' });
+    if (!res.ok) throw new Error('HTTP '+res.status+' '+res.statusText+' @ '+url);
+    const text = await res.text();
+    if (/<!DOCTYPE|<html/i.test(text)) throw new Error('Nem JSON (HTML/404) @ '+url);
+    return JSON.parse(text);
+  }
+
+  function normalizeMatchList(arr){
+    return arr.map(it=>{
+      if (typeof it==='number' || typeof it==='string') return { id:String(it), label:'Meccs #'+String(it) };
+      const id = it.id!=null? String(it.id) : (it.match_id!=null? String(it.match_id): '');
+      const label = it.label || [it.match_date||it.date, it.home_team && (it.home_team+(it.away_team?('–'+it.away_team):'')), id && ('#'+id)].filter(Boolean).join(' ') || ('Meccs #'+id);
+      const url = it.url || null;
+      return { id, label, url };
+    });
+  }
+
+  async function loadMatchList(){
+    const sel = $('#matchSelect'); sel.innerHTML = '<option value="">— betöltés —</option>';
+    if (Array.isArray(INLINE_LIST) && INLINE_LIST.length){
+      const list = normalizeMatchList(INLINE_LIST);
+      sel.innerHTML = '<option value="">— válassz —</option>';
+      list.forEach(m=>{
+        const opt = document.createElement('option');
+        opt.value = m.id || ''; opt.textContent = m.label || ('#'+m.id);
+        if (m.url) opt.dataset.url = m.url;
+        sel.appendChild(opt);
+      });
+      setStatus('');
+      addd('[list] inline lista betöltve, endpointok kihagyva');
+      return;
+    }
+    let lastErr = null;
+    for (const u of LIST_CANDIDATES){
+      try{
+        addd('[list] próba: '+u);
+        const j = await fetchJson(u);
+        if (!Array.isArray(j)) throw new Error('A mérkőzéslista JSON nem tömb.');
+        const list = normalizeMatchList(j);
+        sel.innerHTML = '<option value="">— válassz —</option>';
+        list.forEach(m=>{
+          const opt = document.createElement('option');
+          opt.value = m.id || ''; opt.textContent = m.label || ('#'+m.id);
+          if (m.url) opt.dataset.url = m.url;
+          sel.appendChild(opt);
+        });
+        setStatus('');
+        addd('[list] OK: '+u);
+        return;
+      }catch(e){ lastErr = e; addd('[list] FAIL: '+u+' -> '+e.message); }
+    }
+    setStatus(lastErr? lastErr.message : 'Lista betöltési hiba', true);
+    sel.innerHTML = '<option value="">— hiba a lista betöltésénél —</option>';
+  }
+
+  function toAbs(url){
+    try{
+      if (/^https?:/i.test(url)) return url;
+      return new URL(url, location.href).toString();
+    }catch(_){ return url; }
+  }
+
+  function updateShare(label){
+    const row = $('#shareRow'); const input = $('#shareUrl');
+    if (!lastEventsUrl){ row.style.display='none'; return; }
+    const page = new URL(location.pathname, location.origin);
+    const share = new URL(page);
+    share.search = '';
+    share.searchParams.set('events_url', toAbs(lastEventsUrl));
+    if (label) share.searchParams.set('title', label);
+    if (window.__usedPitchImg) share.searchParams.set('pitch_img', toAbs(window.__usedPitchImg));
+    input.value = share.toString();
+    row.style.display='flex';
+  }
+
+  async function loadEventsById(id, urlOverride){
+    const candidates = [];
+    if (urlOverride) candidates.push(urlOverride);
+    if (API_OVERRIDE) candidates.push(API_OVERRIDE.replace('{id}', encodeURIComponent(id)));
+    if (BASE){
+      candidates.push(BASE + '/api/events.php?match_id=' + encodeURIComponent(id));
+      candidates.push(BASE + '/events.php?match_id=' + encodeURIComponent(id));
+      candidates.push(BASE + '/api/events.php?match=' + encodeURIComponent(id));
+      candidates.push(BASE + '/api/events.php?m=' + encodeURIComponent(id));
+    }
+    candidates.push('api/events.php?match_id=' + encodeURIComponent(id));
+    candidates.push('events.php?match_id=' + encodeURIComponent(id));
+    candidates.push('api/events.php?match=' + encodeURIComponent(id));
+    candidates.push('api/events.php?m=' + encodeURIComponent(id));
+    candidates.push('/api/events.php?match_id=' + encodeURIComponent(id));
+
+    let lastErr = null;
+    for (const u of candidates){
+      try{
+        addd('[events] próba: '+u);
+        const j = await fetchJson(u);
+        if (!Array.isArray(j)) throw new Error('Esemény JSON nem tömb @ '+u);
+        data = j; lastEventsUrl = u; renderAll(); setStatus(''); addd('[events] OK: '+u);
+        // Share link frissítése
+        const sel = document.getElementById('matchSelect');
+        const label = sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent : '';
+        updateShare(label);
+        return;
+      }catch(e){ lastErr = e; addd('[events] FAIL: '+u+' -> '+e.message); }
+    }
+    throw lastErr || new Error('Esemény betöltési hiba.');
+  }
+
+  async function loadEventsDirect(url){
+    addd('[events] közvetlen: '+url);
+    const j = await fetchJson(url);
+    if (!Array.isArray(j)) throw new Error('Esemény JSON nem tömb @ '+url);
+    data = j; lastEventsUrl = url; renderAll(); setStatus(''); addd('[events] OK: direct');
+    updateShare(TITLE || '');
+  }
+
+  const colorFor = t => t==='Hazai' ? 'rgb(95,168,255)' : 'rgb(255,114,114)';
+  function drawHeat(){
+    const canvas = document.getElementById('heat'); const ctx = canvas.getContext('2d');
+    const wrap = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.floor(wrap.width); canvas.height = Math.floor(wrap.height);
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    data.forEach(e=>{
+      if (e.x1==null || e.y1==null) return;
+      const x=canvas.width*(e.x1/100), y=canvas.height*(e.y1/100), rad=Math.max(12, Math.min(40, canvas.width*0.04));
+      const grd = ctx.createRadialGradient(x,y,0,x,y,rad);
+      grd.addColorStop(0,'rgba(255,0,0,.2)'); grd.addColorStop(1,'rgba(255,0,0,0)');
+      ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(x,y,rad,0,Math.PI*2); ctx.fill();
+    });
+  }
+  function drawArrows(containerId, filterFn){
+    const host = document.getElementById(containerId); host.innerHTML='';
+    const wrap = host.parentElement.getBoundingClientRect();
+    data.filter(filterFn).forEach(e=>{
+      const color = colorFor(e.event_team);
+      if (e.x1==null||e.y1==null) return;
+      const x1=wrap.width*(e.x1/100), y1=wrap.height*(e.y1/100);
+      if (e.x2!=null && e.y2!=null){
+        const x2=wrap.width*(e.x2/100), y2=wrap.height*(e.y2/100);
+        const dx=x2-x1, dy=y2-y1, ang=Math.atan2(dy,dx)*180/Math.PI, len=Math.hypot(dx,dy);
+        const line=document.createElement('div'); line.className='line'; line.style.cssText=`left:${x1}px;top:${y1}px;width:${len}px;transform:rotate(${ang}deg);background:${color}`;
+        const head=document.createElement('div'); head.className='arrow-head'; head.style.cssText=`left:${x2}px;top:${y2}px;border-left:8px solid ${color}`;
+        const d1=document.createElement('div'); d1.className='dot'; d1.style.cssText=`left:${x1-5}px;top:${y1-5}px;background:${color}`;
+        const d2=document.createElement('div'); d2.className='dot'; d2.style.cssText=`left:${x2-5}px;top:${y2-5}px;background:${color}`;
+        host.append(line, head, d1, d2);
+      } else {
+        const d=document.createElement('div'); d.className='dot'; d.style.cssText=`left:${x1-5}px;top:${y1-5}px;background:${color}`; host.appendChild(d);
+      }
+    });
+  }
+
+  function setCanvas(canvas){
+    const rect = canvas.parentElement.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width);
+    canvas.height = Math.floor(rect.height);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    return ctx;
+  }
+  function drawBar(canvasId, labels, series){
+    const canvas = document.getElementById(canvasId); const ctx = setCanvas(canvas);
+    const W = canvas.width, H = canvas.height, pad=28, baseY = H - pad;
+    const max = Math.max(1, ...series.flatMap(s=>s.values));
+    const barW = (W - pad*2) / (labels.length * series.length + (labels.length+1)*0.6);
+    let x = pad + barW*0.6;
+    ctx.font = "12px system-ui"; ctx.fillStyle = "#cfe6ff";
+    labels.forEach((lab, li)=>{
+      series.forEach((s, si)=>{
+        const v = s.values[li]||0; const h = (v/max) * (H - pad*2);
+        ctx.fillStyle = s.color; ctx.fillRect(x, baseY - h, barW, h);
+        x += barW;
+      });
+      ctx.fillStyle = "#cfe6ff";
+      ctx.fillText(lab, x - (barW*series.length) - 6, H - 8);
+      x += barW*0.6;
+    });
+  }
+  function drawDonut(canvasId, values, labels, colors){
+    const canvas = document.getElementById(canvasId); const ctx = setCanvas(canvas);
+    const W = canvas.width, H = canvas.height; const r = Math.min(W,H)*0.38; const cx=W/2, cy=H/2;
+    const sum = values.reduce((a,b)=>a+b,0)||1; let ang = -Math.PI/2;
+    values.forEach((v,i)=>{
+      const a2 = ang + (v/sum)*Math.PI*2;
+      ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r, ang, a2); ctx.closePath();
+      ctx.fillStyle = colors[i%colors.length]; ctx.globalAlpha=0.9; ctx.fill(); ctx.globalAlpha=1;
+      ang = a2;
+    });
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.beginPath(); ctx.arc(cx,cy,r*0.58, 0, Math.PI*2); ctx.fill();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle="#cfe6ff"; ctx.font="13px system-ui"; ctx.textAlign="center";
+    const ttl = labels.map((l,i)=>`${l}: ${values[i]}`).join("   ");
+    ctx.fillText(ttl, cx, H-10);
+  }
+  function drawPie(canvasId, values, labels, colors){
+    const canvas = document.getElementById(canvasId); const ctx = setCanvas(canvas);
+    const W = canvas.width, H = canvas.height; const r = Math.min(W,H)*0.35; const cx=W/2, cy=H/2;
+    const sum = values.reduce((a,b)=>a+b,0)||1; let ang = -Math.PI/2;
+    values.forEach((v,i)=>{
+      const a2 = ang + (v/sum)*Math.PI*2;
+      ctx.beginPath(); ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r, ang, a2); ctx.closePath();
+      ctx.fillStyle = colors[i%colors.length]; ctx.globalAlpha=0.9; ctx.fill(); ctx.globalAlpha=1;
+      ang = a2;
+    });
+    ctx.font="13px system-ui"; ctx.fillStyle="#cfe6ff"; ctx.textAlign="left";
+    labels.forEach((l,i)=>{
+      ctx.fillStyle = colors[i%colors.length]; ctx.fillRect(12, 12+i*18, 12, 12);
+      ctx.fillStyle = "#cfe6ff"; ctx.fillText(`${l}: ${values[i]}`, 30, 22+i*18);
+    });
+  }
+
+  function two(n){ return (Math.round(n*100)/100).toFixed(2); }
+  function lc(s){ return String(s||'').toLowerCase(); }
+  function tryNum(v){ const n=Number(v); return isFinite(n)?n:0; }
+  function extraXg(e){
+    try{
+      if (e.extra && typeof e.extra==='string'){ e.extra = JSON.parse(e.extra); }
+      if (e.extra && typeof e.extra==='object'){
+        if (e.extra.xg!=null) return tryNum(e.extra.xg);
+        if (e.extra.xG!=null) return tryNum(e.extra.xG);
+        if (e.extra.expected_goals!=null) return tryNum(e.extra.expected_goals);
+      }
+    }catch(_){}
+    return null;
+  }
+  function getXg(e){
+    if (e.xg!=null) return tryNum(e.xg);
+    if (e.xG!=null) return tryNum(e.xG);
+    if (e.expected_goals!=null) return tryNum(e.expected_goals);
+    const ex = extraXg(e); if (ex!=null) return ex;
+    if (e.x1==null || e.y1==null) return 0.06;
+    const x = +e.x1, y = +e.y1; const gx = x>=50?100:0, gy=50; const d = Math.hypot(x-gx,y-gy);
+    return Math.max(.01, Math.min(.9, .55*Math.exp(-d/18)));
+  }
+
+  function buildStats(){
+    const out = {
+      home:{ shots:0, on:0, xg:0, passes:0, acc:0, corners:0, rec:0, lost:0 },
+      away:{ shots:0, on:0, xg:0, passes:0, acc:0, corners:0, rec:0, lost:0 },
+      dist: {}
+    };
+    const ON_TOKENS = ['igen','on','on target','kapura','goal','gól'];
+    data.forEach(e=>{
+      const team = (e.event_team==='Hazai')?'home': (e.event_team==='Vendég')?'away': null;
+      const t = lc(e.esemeny || e.event || e.type || e.tipus);
+      out.dist[t] = (out.dist[t]||0) + 1;
+
+      if (t.includes('lövés') || t.includes('shot')){
+        if (team) out[team].shots++;
+        const xv = getXg(e);
+        if (team) out[team].xg += xv;
+        const on = lc(e.on_target || e.kapus_vedett || e.result || e.outcome || '').split(/[ ,;|/]+/).some(x=>ON_TOKENS.includes(x));
+        if (on && team) out[team].on++;
+      }
+      if (t.includes('passz') || t.includes('pass')){
+        if (team) out[team].passes++;
+        const ok = lc(e.sikeres || e.success || e.outcome || '').includes('igen') || lc(e.success || '').includes('success');
+        if (ok && team) out[team].acc++;
+      }
+      if (t.includes('szöglet') || t.includes('corner')){
+        if (team) out[team].corners++;
+      }
+      if (t.includes('labdaszerzés')){ if (team) out[team].rec++; }
+      if (t.includes('labdavesztés')){ if (team) out[team].lost++; }
+    });
+    return out;
+  }
+
+  function renderBadges(stats){
+    const el = document.getElementById('summaryBadges');
+    const accH = stats.home.passes? Math.round(100*stats.home.acc/stats.home.passes):0;
+    const accA = stats.away.passes? Math.round(100*stats.away.acc/stats.away.passes):0;
+    el.innerHTML = [
+      `<span class="badge">xG Hazai: <b>${two(stats.home.xg)}</b></span>`,
+      `<span class="badge">xG Vendég: <b>${two(stats.away.xg)}</b></span>`,
+      `<span class="badge">Lövések H–V: <b>${stats.home.shots}–${stats.away.shots}</b></span>`,
+      `<span class="badge">Kaput talált H–V: <b>${stats.home.on}–${stats.away.on}</b></span>`,
+      `<span class="badge">Szögletek H–V: <b>${stats.home.corners}–${stats.away.corners}</b></span>`,
+      `<span class="badge">Passz % H–V: <b>${accH}%–${accA}%</b></span>`,
+      `<span class="badge small">Szerzés/Vesztés H–V: <b>${stats.home.rec}/${stats.home.lost} – ${stats.away.rec}/${stats.away.lost}</b></span>`
+    ].join(" ");
+  }
+
+  function renderCharts(stats){
+    drawBar('barShots', ['Hazai','Vendég'], [
+      { name:'Lövések', values:[stats.home.shots, stats.away.shots], color:'rgb(167, 219, 255)' },
+      { name:'Kaput talált', values:[stats.home.on, stats.away.on], color:'rgb(255, 219, 167)' }
+    ]);
+    drawBar('barXg', ['Hazai','Vendég'], [
+      { name:'xG', values:[+stats.home.xg.toFixed(2), +stats.away.xg.toFixed(2)], color:'rgb(180, 255, 201)' }
+    ]);
+    drawBar('barCorners', ['Hazai','Vendég'], [
+      { name:'Szögletek', values:[stats.home.corners, stats.away.corners], color:'rgb(255, 180, 214)' }
+    ]);
+    const colors = ['rgb(108, 214, 163)','rgb(255, 114, 114)'];
+    drawDonut('donutHome', [stats.home.acc, Math.max(0, stats.home.passes - stats.home.acc)], ['Sikeres','Sikertelen'], colors);
+    drawDonut('donutAway', [stats.away.acc, Math.max(0, stats.away.passes - stats.away.acc)], ['Sikeres','Sikertelen'], colors);
+    const entries = Object.entries(stats.dist).sort((a,b)=>b[1]-a[1]);
+    const top = entries.slice(0,6);
+    const other = entries.slice(6).reduce((s, [,v])=>s+v, 0);
+    if (other>0) top.push(['egyéb', other]);
+    const pieVals = top.map(x=>x[1]);
+    const pieLabs = top.map(x=>x[0]);
+    const pieColors = ['#a1c4fd','#c2ffd8','#ffd1dc','#e0c3fc','#fddb92','#90f7ec','#ffcf9f','#f6a6ff'];
+    drawPie('pieEvents', pieVals, pieLabs, pieColors);
+  }
+
+  function renderAll(){
+    drawHeat();
+    const lc_ = s=>String(s||'').toLowerCase();
+    drawArrows('shots', e=>lc_(e.esemeny).includes('lövés')||lc_(e.event).includes('shot'));
+    drawArrows('passes', e=>lc_(e.esemeny).includes('passz')||lc_(e.event).includes('pass'));
+    drawArrows('recoveries', e=>lc_(e.esemeny).includes('labdaszerzés')||lc_(e.esemeny).includes('labdavesztés'));
+    const stats = buildStats();
+    renderBadges(stats);
+    renderCharts(stats);
+  }
+
+  document.getElementById('matchSelect').addEventListener('change', async function(){
+    const opt = this.selectedOptions[0]; if (!opt || !this.value) return;
+    const id = this.value; const url = opt.dataset.url || null;
+    try{ await loadEventsById(id, url); setStatus(''); }catch(e){ setStatus(e.message, true); }
+  });
+
+  // Másolás gomb
+  document.getElementById('copyShare').addEventListener('click', async ()=>{
+    const v = document.getElementById('shareUrl').value;
+    try{ await navigator.clipboard.writeText(v); setStatus('Link kimásolva.'); }
+    catch(_){ setStatus('Nem sikerült a másolás. Jelöld ki és Ctrl+C.', true); }
+  });
+
+  if (EVENTS_URL){
+    document.getElementById('matchSelect').classList.add('hide');
+    document.getElementById('lbl').textContent = TITLE || 'Megosztott mérkőzés';
+    // Single mode: saját URL legyen a share mezőben
+    document.getElementById('shareRow').style.display = 'flex';
+    document.getElementById('shareUrl').value = location.href.split('#')[0];
+    loadEventsDirect(EVENTS_URL).catch(e=> setStatus(e.message, true));
+  } else {
+    loadMatchList();
+  }
+
+  window.addEventListener('resize', ()=>{ const any = document.getElementById('pieEvents'); if (any && any.width) renderAll(); });
+})();
+</script>
+
+<script id="click-video-js">
+(function(){
+  const q = new URLSearchParams(location.search);
+  const VIDEO_BASE = q.get('video') || null;
+  const VIDEO_ID   = q.get('video_id') || null;
+  const START_KEY  = q.get('start_key') || 't';
+  const OFFSET_S   = +(q.get('offset_s') || 0);
+  const TIME_FIELD = q.get('timefield') || '';
+
+  function toNum(x){ const n = Number(x); return isFinite(n) ? n : null; }
+  function parseClock(s){
+    if (!s) return null;
+    const m = String(s).match(/^(\d{1,2}):([0-5]?\d)(?::([0-5]?\d))?$/);
+    if(!m) return null;
+    const h = m[3]!=null ? +m[1] : 0;
+    const mm = m[3]!=null ? +m[2] : +m[1];
+    const ss = m[3]!=null ? +m[3] : +m[2];
+    return h*3600 + mm*60 + ss;
+  }
+  function getTimeSeconds(ev){
+    if (TIME_FIELD && ev && ev[TIME_FIELD]!=null){
+      const v = ev[TIME_FIELD];
+      return toNum(v)!=null ? +v : parseClock(v);
+    }
+    const keysNum = ['video_sec','video_time','sec','second','seconds','t','start'];
+    for(const k of keysNum){
+      if (ev && ev[k]!=null){
+        const n = toNum(ev[k]);
+        if (n!=null) return n;
+      }
+    }
+    const keysClock = ['time','idopont','timestamp','when'];
+    for(const k of keysClock){
+      if (ev && ev[k]!=null){
+        const n = parseClock(ev[k]);
+        if (n!=null) return n;
+      }
+    }
+    try{
+      const ex = (typeof ev.extra==='string') ? JSON.parse(ev.extra) : ev.extra;
+      if (ex){
+        if (toNum(ex.video_sec)!=null) return +ex.video_sec;
+        if (toNum(ex.sec)!=null) return +ex.sec;
+        const n = parseClock(ex.time || ex.timestamp);
+        if (n!=null) return n;
+      }
+    }catch(_){}
+    return null;
+  }
+  function getVideoBase(ev){
+    if (ev && ev.video_url) return String(ev.video_url);
+    if (ev && ev.video && /^https?:/i.test(ev.video)) return String(ev.video);
+    if (ev && ev.video_id) return 'https://youtu.be/'+ev.video_id;
+    if (VIDEO_ID) return 'https://youtu.be/'+VIDEO_ID;
+    if (VIDEO_BASE) return VIDEO_BASE;
+    return null;
+  }
+  function buildVideoUrl(base, sec){
+    if (!base) return null;
+    if (/youtu\.be|youtube\.com/i.test(base)){
+      const url = new URL(base, location.origin);
+      if (!url.searchParams.has(START_KEY)){
+        url.searchParams.set(START_KEY, Math.max(0, Math.floor(sec)));
+      }
+      return url.toString();
+    }
+    if (/\.mp4(\?|$)|\.m3u8|\.webm/i.test(base)){
+      return base + '#t=' + Math.max(0, Math.floor(sec));
+    }
+    const url = new URL(base, location.origin);
+    url.searchParams.set(START_KEY, Math.max(0, Math.floor(sec)));
+    return url.toString();
+  }
+  function human(sec){
+    sec = Math.max(0, Math.floor(sec||0));
+    const h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    return (h? h+':':'' ) + String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  }
+  function openVideoAt(ev){
+    const base = getVideoBase(ev);
+    const t0 = getTimeSeconds(ev);
+    if (!base || t0==null){
+      try{
+        const s = document.getElementById('status'); 
+        if (s) { s.textContent = 'Nincs videó vagy idő az eseménynél'; s.style.color = '#ff8b8b'; }
+      }catch(_){}
+      return;
+    }
+    const t = (t0||0) + OFFSET_S;
+    const href = buildVideoUrl(base, t);
+    if (!href) return;
+    window.open(href, '_blank', 'noopener,noreferrer');
+  }
+
+  const _drawArrows = window.drawArrows;
+  window.drawArrows = function(containerId, filterFn){
+    _drawArrows.call(this, containerId, filterFn);
+    try{
+      const host = document.getElementById(containerId);
+      const kids = Array.from(host.children);
+      // rebuild same filter to match data ordering
+      const lc_ = s=>String(s||'').toLowerCase();
+      const filterMap = {
+        shots: e=>lc_(e.esemeny).includes('lövés')||lc_(e.event).includes('shot'),
+        passes: e=>lc_(e.esemeny).includes('passz')||lc_(e.event).includes('pass'),
+        recoveries: e=>lc_(e.esemeny).includes('labdaszerzés')||lc_(e.esemeny).includes('labdavesztés')
+      };
+      const source = (window.data||[]);
+      const filtered = (filterMap[containerId] || filterFn) ? source.filter(filterMap[containerId] || filterFn) : [];
+      let ptr = 0;
+      for (const e of filtered){
+        const slice = kids.slice(ptr, ptr+4);
+        const dot = slice.find(n => n.classList && n.classList.contains('dot')) || slice[0];
+        if (dot){
+          dot.addEventListener('click', ()=>openVideoAt(e));
+          const ts = getTimeSeconds(e);
+          if (ts!=null) dot.title = '▶ Ugrás a videóra: ' + human(ts);
+        }
+        const head = slice.find(n => n.classList && n.classList.contains('arrow-head'));
+        if (head){
+          head.addEventListener('click', ()=>openVideoAt(e));
+          const ts = getTimeSeconds(e);
+          if (ts!=null) head.title = '▶ Ugrás a videóra: ' + human(ts);
+        }
+        ptr += slice.length;
+      }
+    }catch(_){}
+  };
+
+  if ((q.get('heat_click')||'')==='1'){
+    const _drawHeat = window.drawHeat;
+    window.drawHeat = function(){
+      _drawHeat.call(this);
+      try{
+        const canvas = document.getElementById('heat');
+        const host = canvas.parentElement;
+        const old = host.querySelector('.heat-overlay'); if (old) old.remove();
+        const ov = document.createElement('div'); ov.className='heat-overlay'; ov.style.cssText='position:absolute;inset:0;z-index:5';
+        host.appendChild(ov);
+        const wrap = canvas.getBoundingClientRect();
+        const src = (window.data||[]).filter(e=>e.x1!=null && e.y1!=null);
+        src.forEach(e=>{
+          const x=wrap.width*(e.x1/100), y=wrap.height*(e.y1/100);
+          const d=document.createElement('div'); d.className='dot'; d.style.cssText=`position:absolute;left:${x-5}px;top:${y-5}px;width:10px;height:10px;border-radius:50%;background:transparent`;
+          const ts = getTimeSeconds(e);
+          if (ts!=null) d.title = '▶ Ugrás a videóra: ' + human(ts);
+          d.addEventListener('click', ()=>openVideoAt(e));
+          ov.appendChild(d);
+        });
+      }catch(_){}
+    };
+  }
+})();
+</script>
+
+
+<script id="click-video-from-api-js">
+(function(){
+  // --- Helper: normalize -> YouTube URL from id or mixed inputs
+  function toYouTubeUrl(x){
+    if(!x) return null;
+    var s = String(x).trim();
+    // plain ID (11 chars typical)
+    if (/^[a-zA-Z0-9_-]{10,15}$/.test(s) && !/youtu|http/i.test(s)){
+      return 'https://youtu.be/' + s;
+    }
+    if (/youtu\.be|youtube\.com/i.test(s)) return s;
+    return null;
+  }
+  function toNum(x){ var n = Number(x); return isFinite(n) ? n : null; }
+  function parseClock(s){
+    if (!s) return null;
+    var m = String(s).match(/^(\d{1,2}):([0-5]?\d)(?::([0-5]?\d))?$/);
+    if(!m) return null;
+    var h = m[3]!=null ? +m[1] : 0;
+    var mm = m[3]!=null ? +m[2] : +m[1];
+    var ss = m[3]!=null ? +m[3] : +m[2];
+    return h*3600 + mm*60 + ss;
+  }
+  function getEventSeconds(ev){
+    // common numerical keys
+    var kNum = ['video_sec','video_time','sec','second','seconds','t','start','time_sec','start_sec'];
+    for (var i=0;i<kNum.length;i++){
+      var v = ev && ev[kNum[i]];
+      var n = toNum(v);
+      if (n!=null) return n;
+    }
+    // 'perc' + 'masodperc'
+    if (ev && (ev.perc!=null || ev.masodperc!=null)){
+      var m = toNum(ev.perc)||0, s = toNum(ev.masodperc)||0;
+      return (m*60 + s);
+    }
+    // clock strings
+    var kClock = ['time','idopont','timestamp','when','clock'];
+    for (var j=0;j<kClock.length;j++){
+      var vv = ev && ev[kClock[j]];
+      var nn = parseClock(vv);
+      if (nn!=null) return nn;
+    }
+    // extra blob
+    try{
+      var ex = (typeof ev.extra==='string') ? JSON.parse(ev.extra) : ev.extra;
+      if (ex){
+        if (toNum(ex.video_sec)!=null) return +ex.video_sec;
+        if (toNum(ex.sec)!=null) return +ex.sec;
+        var n2 = parseClock(ex.time || ex.timestamp);
+        if (n2!=null) return n2;
+      }
+    }catch(_){}
+    return null;
+  }
+
+  // --- 1) Try to resolve BASE video URL **from API data** (no query params needed)
+  function getVideoBase(ev){
+    // event level first
+    var keys = ['video_url','video','youtube','youtube_url','yt','link','url'];
+    for (var i=0;i<keys.length;i++){
+      var v = ev && ev[keys[i]];
+      var u = toYouTubeUrl(v);
+      if (u) return u;
+    }
+    // packed extra
+    try{
+      var ex = (typeof ev.extra==='string') ? JSON.parse(ev.extra) : ev.extra;
+      if (ex){
+        var u2 = toYouTubeUrl(ex.video_url || ex.youtube || ex.url || ex.link || ex.yt);
+        if (u2) return u2;
+      }
+    }catch(_){}
+    // match/global objects in app state (common names)
+    var cand = [
+      (window.currentMatch||{}),
+      (window.match||{}),
+      (window.matchInfo||{}),
+      (window.appState||{}),
+      (window.pageData||{}),
+      (window.api||{}),
+      (window.settings||{}),
+      (window.config||{})
+    ];
+    for (var c=0;c<cand.length;c++){
+      var obj = cand[c];
+      var u3 = toYouTubeUrl(obj.video_url || obj.video || obj.youtube || obj.youtube_url || obj.yt || obj.link || obj.url || obj.videoId || obj.video_id);
+      if (u3) return u3;
+    }
+    // scan very shallow known globals for string URLs
+    var more = ['videoBase','videoBaseUrl','videoHref','ytId','yt','youtubeId','youtube_id'];
+    for (var k=0;k<more.length;k++){
+      var v2 = window[more[k]];
+      var u4 = toYouTubeUrl(v2);
+      if (u4) return u4;
+    }
+    return null;
+  }
+
+  function buildVideoUrl(base, sec){
+    if (!base) return null;
+    if (/youtu\.be|youtube\.com/i.test(base)){
+      var url = new URL(base, location.origin);
+      // prefer 't' if not set; YouTube elfogadja a 't' és 'start' paramot is egyes felületeken
+      if (!url.searchParams.has('t') && !url.searchParams.has('start')){
+        url.searchParams.set('t', Math.max(0, Math.floor(sec||0)));
+      }
+      return url.toString();
+    }
+    if (/\.mp4(\?|$)|\.m3u8|\.webm/i.test(base)){
+      return base + '#t=' + Math.max(0, Math.floor(sec||0));
+    }
+    var url2 = new URL(base, location.origin);
+    url2.searchParams.set('t', Math.max(0, Math.floor(sec||0)));
+    return url2.toString();
+  }
+
+  function human(sec){
+    sec = Math.max(0, Math.floor(sec||0));
+    var h = Math.floor(sec/3600), m = Math.floor((sec%3600)/60), s = sec%60;
+    return (h? h+':':'' ) + String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+  }
+
+  function openVideoAt(ev){
+    var base = getVideoBase(ev);
+    var t0 = getEventSeconds(ev);
+    if (!base || t0==null){
+      // finom jelzés felül
+      try{
+        var s = document.getElementById('status'); 
+        if (s) { s.textContent = 'Nincs videó vagy idő az eseménynél (video/time)'; s.style.color = '#ff8b8b'; }
+      }catch(_){}
+      return;
+    }
+    var href = buildVideoUrl(base, t0);
+    if (!href) return;
+    window.open(href, '_blank', 'noopener,noreferrer');
+  }
+
+  // --- Hook-old a rajzolókat (pötty/nyíl katt -> videóra ugrás)
+  if (typeof window.drawArrows === 'function'){
+    var _drawArrows = window.drawArrows;
+    window.drawArrows = function(containerId, filterFn){
+      _drawArrows.call(this, containerId, filterFn);
+      try{
+        var host = document.getElementById(containerId);
+        if (!host) return;
+        var kids = Array.from(host.children);
+        // próbáljuk a forrás adatot visszafejteni
+        var src = (window.data || window.events || window.__lastRenderData || []);
+        var filtered = (typeof filterFn==='function') ? src.filter(filterFn) : src;
+        var ptr = 0;
+        for (var i=0;i<filtered.length;i++){
+          var e = filtered[i];
+          var slice = kids.slice(ptr, ptr+4);
+          var dot = slice.find(function(n){ return n.classList && n.classList.contains('dot'); }) || slice[0];
+          if (dot){
+            dot.style.cursor = 'pointer';
+            dot.title = '▶ ' + (human(getEventSeconds(e)||0));
+            dot.addEventListener('click', openVideoAt.bind(null, e));
+          }
+          var head = slice.find(function(n){ return n.classList && n.classList.contains('arrow-head'); });
+          if (head){
+            head.style.cursor = 'pointer';
+            head.title = '▶ ' + (human(getEventSeconds(e)||0));
+            head.addEventListener('click', openVideoAt.bind(null, e));
+          }
+          ptr += slice.length;
+        }
+      }catch(_){}
+    };
+  }
+
+  // --- Hőtérkép overlay kattintáshoz (opcionális: ha van drawHeat)
+  if (typeof window.drawHeat === 'function'){
+    var _drawHeat = window.drawHeat;
+    window.drawHeat = function(){
+      _drawHeat.call(this);
+      try{
+        var canvas = document.getElementById('heat');
+        if (!canvas) return;
+        var host = canvas.parentElement;
+        var old = host.querySelector('.heat-overlay'); if (old) old.remove();
+        var ov = document.createElement('div'); ov.className='heat-overlay'; ov.style.cssText='position:absolute;inset:0;z-index:5';
+        host.appendChild(ov);
+        var wrap = canvas.getBoundingClientRect();
+        var src = (window.data || window.events || []).filter(function(e){ return e.x1!=null && e.y1!=null; });
+        src.forEach(function(e){
+          var x=wrap.width*(e.x1/100), y=wrap.height*(e.y1/100);
+          var d=document.createElement('div'); d.className='dot'; d.style.cssText='position:absolute;left:'+(x-5)+'px;top:'+(y-5)+'px;width:10px;height:10px;border-radius:50%;background:transparent';
+          d.title = '▶ ' + (human(getEventSeconds(e)||0));
+          d.addEventListener('click', openVideoAt.bind(null, e));
+          ov.appendChild(d);
+        });
+      }catch(_){}
+    };
+  }
+
+  // --- Optional: silence 404s from matches.php on this static preview (doesn't affect clicks)
+  
+var origFetch = window.fetch;
+try{
+  const __params = new URLSearchParams(location.search);
+  const __mockOn = (location.protocol==='file:' || location.hostname==='localhost') && (__params.get('mock')==='1');
+  if(__mockOn){
+    window.fetch = function(u, opts){
+      try{
+        var url = (typeof u==='string') ? u : (u && u.url) || '';
+        if (/matches\.php/i.test(url)){
+          return Promise.resolve(new Response('[]', {status:200, headers:{'Content-Type':'application/json'}}));
+        }
+      }catch(_){}
+      return origFetch.apply(this, arguments);
+    };
+    console.warn('[dev] matches.php mock aktív (üres lista) – kapcsold ki a ?mock=1 param törlésével.');
+  }
+}catch(_){}
+
+})();</script>
+
+
+<script id="embed-player-and-fetch-fix-js">
+(function(){
+  // ====== Fetch retry for matches.php with auto-fallback paths ======
+  const origFetch = window.fetch;
+  const params = new URLSearchParams(location.search);
+  const BASE = (params.get('base') || params.get('host') || '').replace(/\/+$/,''); // e.g. /meccsles
+  const EXPLICT_MATCHES = params.get('matches_url');
+
+  async function tryFetch(url, opts){
+    try{
+      const res = await origFetch(url, opts);
+      if (res && res.ok) return res;
+      // if endpoint exists but empty array, still return it
+      if (res && res.status === 200) return res;
+      return null;
+    }catch(e){ return null; }
+  }
+  function uniq(arr){ return Array.from(new Set(arr.filter(Boolean))); }
+
+  window.fetch = async function(u, opts){
+    const url = (typeof u === 'string') ? u : (u && u.url) || '';
+    // Only intervene for matches.php
+    if (!/matches\.php(\?|$)/i.test(url)) return origFetch.apply(this, arguments);
+
+    // If explicit full path given, use that first
+    const candidates = [];
+    if (EXPLICT_MATCHES) candidates.push(EXPLICT_MATCHES);
+
+    // Keep the original URL first
+    candidates.push(url);
+
+    // If the original was relative like 'matches.php', prepend likely bases
+    const isAbsolute = /^https?:\/\//i.test(url) || url.startsWith('/');
+    if (!isAbsolute){
+      if (BASE) candidates.push(BASE + '/matches.php', BASE + '/api/matches.php');
+      // common fallbacks
+      candidates.push('/meccsles/matches.php', '/api/matches.php', '/matches.php');
+      // derive from current path (one level up)
+      try{
+        const here = location.pathname.replace(/\/[^\/]*$/,''); // dir of current file
+        const up = here.replace(/\/[^\/]*$/,'') || '/';
+        candidates.push(here + '/matches.php', up + '/matches.php');
+      }catch(_){}
+    }
+
+    for (const c of uniq(candidates)){
+      const res = await tryFetch(c, opts);
+      if (res) return res;
+    }
+    // last resort: do normal fetch (to propagate the real 404)
+    return origFetch.apply(this, arguments);
+  };
+
+  // ====== Embedded Player (YouTube IFrame API or HTML5 video) ======
+  // Helper: parse YouTube ID / normalize URLs
+  function parseYouTubeId(input){
+    if (!input) return null;
+    const s = String(input).trim();
+    // Already just an ID
+    if (/^[a-zA-Z0-9_-]{10,15}$/.test(s) && !/youtu|http/i.test(s)) return s;
+    // https links
+    const m1 = s.match(/youtu\.be\/([a-zA-Z0-9_-]{10,15})/i);
+    if (m1) return m1[1];
+    const m2 = s.match(/[?&]v=([a-zA-Z0-9_-]{10,15})/i);
+    if (m2) return m2[1];
+    const m3 = s.match(/\/embed\/([a-zA-Z0-9_-]{10,15})/i);
+    if (m3) return m3[1];
+    return null;
+  }
+  function toYouTubeUrl(x){
+    const id = parseYouTubeId(x);
+    if (id) return 'https://www.youtube.com/watch?v=' + id;
+    if (/youtube\.com|youtu\.be/i.test(String(x))) return String(x);
+    return null;
+  }
+
+  // Create dock if needed
+  function ensureDock(){
+    if (document.getElementById('playerDock')) return document.getElementById('playerDock');
+    const dock = document.createElement('div');
+    dock.id = 'playerDock';
+    dock.innerHTML = '<div class="bar"><div class="title">Lejátszó</div><button id="btnPop">Új fül</button><button id="btnClose">Bezár</button></div><div class="content"><div id="ytFrame"></div><video id="html5player" controls playsinline></video></div>';
+    document.body.appendChild(dock);
+    dock.querySelector('#btnClose').addEventListener('click', ()=>{ dock.style.display='none'; });
+    dock.querySelector('#btnPop').addEventListener('click', ()=>{
+      if (playerState.baseUrl && playerState.lastSec!=null){
+        const href = buildVideoUrl(playerState.baseUrl, playerState.lastSec);
+        if (href) window.open(href, '_blank', 'noopener,noreferrer');
+      }
+    });
+    return dock;
+  }
+
+  const playerState = { kind:'none', yt:null, html5:null, ready:false, baseUrl:null, lastSec:0 };
+  let ytApiLoading = false; let ytApiReady = false; let ytPending = [];
+
+  function loadYouTubeAPI(){
+    if (ytApiReady || ytApiLoading) return;
+    ytApiLoading = true;
+    const tag = document.createElement('script');
+    tag.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tag);
+    window.onYouTubeIframeAPIReady = function(){
+      ytApiReady = true;
+      ytApiLoading = false;
+      ytPending.forEach(fn=>{ try{ fn(); }catch(_){ } });
+      ytPending = [];
+    };
+  }
+
+  function ensureYT(baseUrl){
+    return new Promise((resolve)=>{
+      const dock = ensureDock();
+      const wrap = document.getElementById('ytFrame');
+      const vid = document.getElementById('html5player');
+      vid.style.display='none';
+      wrap.style.display='block';
+      const id = parseYouTubeId(baseUrl);
+      playerState.kind = 'yt';
+      playerState.baseUrl = baseUrl;
+      function create(){
+        if (playerState.yt){
+          try{ playerState.yt.loadVideoById(id); }catch(_){}
+          playerState.ready = true;
+          resolve();
+          return;
+        }
+        playerState.yt = new YT.Player('ytFrame', {
+          videoId: id,
+          playerVars: { modestbranding:1, rel:0 },
+          events: {
+            'onReady': function(){ playerState.ready = true; resolve(); }
+          }
+        });
+      }
+      if (ytApiReady) create();
+      else { ytPending.push(create); loadYouTubeAPI(); }
+      dock.style.display='block';
+    });
+  }
+
+  function ensureHTML5(baseUrl){
+    return new Promise((resolve)=>{
+      const dock = ensureDock();
+      const wrap = document.getElementById('ytFrame');
+      const vid = document.getElementById('html5player');
+      wrap.style.display='none';
+      vid.style.display='block';
+      playerState.kind='html5';
+      playerState.baseUrl = baseUrl;
+      try{
+        if (vid.src !== baseUrl) vid.src = baseUrl;
+        playerState.html5 = vid;
+        playerState.ready = true;
+      }catch(_){}
+      dock.style.display='block';
+      resolve();
+    });
+  }
+
+  function buildVideoUrl(base, sec){
+    if (!base) return null;
+    // YouTube
+    if (/youtu\.be|youtube\.com/i.test(base)){
+      const url = new URL(toYouTubeUrl(base), location.origin);
+      if (!url.searchParams.has('t') && !url.searchParams.has('start')){
+        url.searchParams.set('t', Math.max(0, Math.floor(sec||0)));
+      }
+      return url.toString();
+    }
+    // direct media
+    if (/\.(mp4|webm|m3u8)(\?|$)/i.test(base)){
+      return base + '#t=' + Math.max(0, Math.floor(sec||0));
+    }
+    // unknown -> try t param
+    const url2 = new URL(base, location.origin);
+    url2.searchParams.set('t', Math.max(0, Math.floor(sec||0)));
+    return url2.toString();
+  }
+
+  function ensurePlayer(baseUrl){
+    if (/youtu\.be|youtube\.com|^[a-z0-9_-]{10,15}$/i.test(baseUrl)) return ensureYT(baseUrl);
+    if (/\.(mp4|webm|m3u8)(\?|$)/i.test(baseUrl)) return ensureHTML5(baseUrl);
+    // try to treat as YouTube ID anyway
+    const y = parseYouTubeId(baseUrl);
+    if (y) return ensureYT(y);
+    // fallback as html5
+    return ensureHTML5(baseUrl);
+  }
+
+  async function playAt(sec){
+    playerState.lastSec = Math.max(0, Math.floor(sec||0));
+    if (playerState.kind==='yt' && playerState.yt && typeof playerState.yt.seekTo==='function'){
+      try{ playerState.yt.seekTo(playerState.lastSec, true); playerState.yt.playVideo && playerState.yt.playVideo(); }catch(_){}
+      return;
+    }
+    if (playerState.kind==='html5' && playerState.html5){
+      try{
+        const v = playerState.html5;
+        if (Math.abs((v.currentTime||0) - playerState.lastSec) > 0.5) v.currentTime = playerState.lastSec;
+        v.play && v.play();
+      }catch(_){}
+    }
+  }
+
+  // ====== Integrate with existing video resolver from earlier script ======
+  // We reuse getVideoBase(ev) and getEventSeconds(ev) if present; otherwise provide light fallbacks.
+  function getVideoBaseFallback(ev){
+    try{
+      if (typeof window.getVideoBase === 'function') return window.getVideoBase(ev);
+    }catch(_){}
+    const keys = ['video_url','video','youtube','youtube_url','yt','link','url','video_id'];
+    for (let k of keys){ if (ev && ev[k]!=null){ const v = String(ev[k]); const y = toYouTubeUrl(v); if (y) return y; if (/^https?:/i.test(v)) return v; } }
+    try{
+      const ex = (typeof ev.extra==='string') ? JSON.parse(ev.extra) : ev.extra;
+      const y2 = ex && (ex.video_url||ex.youtube||ex.url||ex.link||ex.yt);
+      if (y2) return toYouTubeUrl(y2) || y2;
+    }catch(_){}
+    // match object
+    const m = (window.currentMatch||window.match||window.matchInfo||window.appState||{});
+    const y3 = m && (m.video_url||m.youtube||m.video_id||m.video||m.youtube_url);
+    if (y3) return toYouTubeUrl(y3) || y3;
+    return null;
+  }
+  function getEventSecondsFallback(ev){
+    try{
+      if (typeof window.getEventSeconds === 'function') return window.getEventSeconds(ev);
+    }catch(_){}
+    const nums = ['video_sec','video_time','sec','second','seconds','t','start','time_sec','start_sec'];
+    for (let k of nums){ const n = Number(ev && ev[k]); if (isFinite(n)) return n; }
+    if (ev && (ev.perc!=null || ev.masodperc!=null)){ return (Number(ev.perc)||0)*60 + (Number(ev.masodperc)||0); }
+    const clocks = ['time','idopont','timestamp','when'];
+    for (let k of clocks){
+      const s = ev && ev[k]; if (!s) continue;
+      const m = String(s).match(/^(\d{1,2}):([0-5]?\d)(?::([0-5]?\d))?$/);
+      if (m){ const h = m[3]!=null ? +m[1] : 0; const mm = m[3]!=null ? +m[2] : +m[1]; const ss = m[3]!=null ? +m[3] : +m[2]; return h*3600 + mm*60 + ss; }
+    }
+    try{
+      const ex = (typeof ev.extra==='string') ? JSON.parse(ev.extra) : ev.extra;
+      if (ex){
+        if (isFinite(ex.video_sec)) return +ex.video_sec;
+        if (isFinite(ex.sec)) return +ex.sec;
+      }
+    }catch(_){}
+    return null;
+  }
+
+  // Replace the previous openVideoAt to prefer embedded player
+  window.openVideoAt = async function(ev){
+    const base = getVideoBaseFallback(ev);
+    const t0 = getEventSecondsFallback(ev);
+    if (!base || t0==null){
+      try{
+        const s = document.getElementById('status'); 
+        if (s) { s.textContent = 'Nincs videó vagy idő az eseménynél (video/time)'; s.style.color = '#ff8b8b'; }
+      }catch(_){}
+      return;
+    }
+    await ensurePlayer(base);
+    await playAt(t0);
+  };
+
+  // Hook drawArrows if defined (so clicks go to embedded player)
+  if (typeof window.drawArrows === 'function'){
+    const _drawArrows = window.drawArrows;
+    window.drawArrows = function(containerId, filterFn){
+      _drawArrows.call(this, containerId, filterFn);
+      try{
+        const host = document.getElementById(containerId);
+        if (!host) return;
+        const kids = Array.from(host.children);
+        const source = (window.data||window.events||window.__lastRenderData||[]);
+        const filtered = (typeof filterFn==='function') ? source.filter(filterFn) : source;
+        let ptr = 0;
+        for (const e of filtered){
+          const slice = kids.slice(ptr, ptr+4);
+          const dot = slice.find(n=>n.classList && n.classList.contains('dot')) || slice[0];
+          const head = slice.find(n=>n.classList && n.classList.contains('arrow-head'));
+          if (dot){ dot.style.cursor='pointer'; dot.addEventListener('click', ()=>window.openVideoAt(e)); }
+          if (head){ head.style.cursor='pointer'; head.addEventListener('click', ()=>window.openVideoAt(e)); }
+          ptr += slice.length;
+        }
+      }catch(_){}
+    };
+  }
+
+  // Optional: heat overlay clicks -> embedded
+  if (typeof window.drawHeat === 'function'){
+    const _drawHeat = window.drawHeat;
+    window.drawHeat = function(){
+      _drawHeat.call(this);
+      try{
+        const canvas = document.getElementById('heat');
+        if (!canvas) return;
+        const host = canvas.parentElement;
+        const old = host.querySelector('.heat-overlay'); if (old) old.remove();
+        const ov = document.createElement('div'); ov.className='heat-overlay'; ov.style.cssText='position:absolute;inset:0;z-index:5';
+        host.appendChild(ov);
+        const rect = canvas.getBoundingClientRect();
+        const src = (window.data||[]).filter(e=>e.x1!=null && e.y1!=null);
+        src.forEach(e=>{
+          const x=rect.width*(e.x1/100), y=rect.height*(e.y1/100);
+          const d=document.createElement('div'); d.style.cssText=`position:absolute;left:${x-5}px;top:${y-5}px;width:10px;height:10px;border-radius:50%;background:transparent`;
+          d.title='▶'; d.addEventListener('click', ()=>window.openVideoAt(e));
+          ov.appendChild(d);
+        });
+      }catch(_){}
+    };
+  }
+
+})();</script>
+
+</body>
+</html>
