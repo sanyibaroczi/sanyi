@@ -45,6 +45,8 @@ hr.sep{ border:0; border-top:1px solid rgba(255,255,255,.08); margin:12px 0; }
 .sharewrap input{ background:#0e1530; color:var(--ink); border:1px solid rgba(255,255,255,.12); border-radius:10px; padding:8px 10px; min-width:320px; width: clamp(280px, 36vw, 520px); }
 .sharewrap button{ background:#1a2150; color:#eaf1ff; border:1px solid rgba(255,255,255,.18); border-radius:10px; padding:8px 12px; cursor:pointer; }
 .sharewrap button:active{ transform: translateY(1px); }
+.info-list{ margin:0; padding-left:18px; color:var(--muted); line-height:1.5; }
+.info-list strong{ color:var(--ink); }
 </style>
 
 <style id="click-video-css">
@@ -101,6 +103,15 @@ hr.sep{ border:0; border-top:1px solid rgba(255,255,255,.08); margin:12px 0; }
 <div class="container">
   <div id="diag"></div>
   <div class="badges" id="summaryBadges"></div>
+  <section class="card col-span-12" style="margin-top:14px;">
+    <h3>Gyors útmutató</h3>
+    <ul class="info-list">
+      <li><strong>Válassz mérkőzést</strong> a felső legördülőből: a JSON lista URL-jét a <code>?list=</code> paraméterrel is megadhatod.</li>
+      <li><strong>Kattints a pályára</strong> (lövések, passzok, hőtérkép): az eseményhez tartozó videó beugrik a beépített lejátszóban.</li>
+      <li><strong>Megosztás</strong>: az automatikusan generált link tartalmazza az <code>events_url</code> és opcionális <code>pitch_img</code> paramétereket.</li>
+      <li><strong>Hibaelhárítás</strong>: a <code>?debug=1</code> kapcsoló előhozza a diagnosztikai panelt; ha az esemény JSON nem tömb, hibát ír a fejléc mellett.</li>
+    </ul>
+  </section>
   <hr class="sep">
   <div class="grid">
     <!-- Térképek (mind pályarajz mögött) -->
