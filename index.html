@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f5f3a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <title>Foci Torna Vezérlő</title>
+  <style>
+    :root{
+      --bg:#07130d; --panel:#102018; --panel2:#14281e; --ink:#f3fff8; --muted:#a8c7b6;
+      --line:rgba(255,255,255,.12); --brand:#37d47b; --brand2:#21a7ff; --danger:#ff5d5d; --warn:#ffd166;
+      color-scheme:dark;
+    }
+    *{box-sizing:border-box} html{scroll-behavior:smooth} body{margin:0;background:radial-gradient(circle at top,#154a30 0,#07130d 45%);color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+    button,input,select,textarea{font:inherit} button{border:0;border-radius:14px;padding:12px 14px;background:#20372b;color:var(--ink);font-weight:800;cursor:pointer;touch-action:manipulation} button:active{transform:translateY(1px)}
+    .primary{background:linear-gradient(135deg,var(--brand),#1fa15f);color:#062113}.blue{background:linear-gradient(135deg,var(--brand2),#246bff)}.danger{background:linear-gradient(135deg,var(--danger),#bd2d45)}.ghost{background:rgba(255,255,255,.08);border:1px solid var(--line)}
+    input,select,textarea{width:100%;border:1px solid var(--line);border-radius:14px;background:#091811;color:var(--ink);padding:12px} textarea{min-height:92px;resize:vertical}.small{font-size:12px;color:var(--muted)}
+    header{position:sticky;top:0;z-index:5;padding:14px 14px calc(10px + env(safe-area-inset-top));background:rgba(7,19,13,.9);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+    .top{display:flex;gap:10px;align-items:center;justify-content:space-between;max-width:1100px;margin:auto}.logo{display:flex;gap:10px;align-items:center}.ball{display:grid;place-items:center;width:42px;height:42px;border-radius:16px;background:linear-gradient(135deg,#fff,#bfffd5);color:#07130d;font-size:24px}.title h1{font-size:18px;margin:0}.title p{margin:2px 0 0;color:var(--muted);font-size:12px}
+    nav{display:flex;gap:8px;overflow:auto;max-width:1100px;margin:12px auto 0;padding-bottom:2px}nav a{white-space:nowrap;color:var(--ink);text-decoration:none;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:13px;font-weight:800}
+    main{max-width:1100px;margin:auto;padding:16px 14px 90px}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}.card{grid-column:span 12;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.03));border:1px solid var(--line);border-radius:22px;padding:16px;box-shadow:0 14px 45px rgba(0,0,0,.22)}.card h2{font-size:18px;margin:0 0 12px}.card h3{font-size:15px;margin:12px 0 8px;color:#d9ffe7}.row{display:flex;gap:10px;align-items:center}.wrap{flex-wrap:wrap}.row>*{flex:1}.pill{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 10px;background:rgba(255,255,255,.07);font-size:12px;color:var(--muted)}
+    @media(min-width:780px){.half{grid-column:span 6}.third{grid-column:span 4}.two{grid-column:span 8}.one{grid-column:span 4}}
+    .scoreboard{position:relative;overflow:hidden;background:linear-gradient(135deg,#0b2b19,#144427)}.teams{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}.team{text-align:center}.team strong{display:block;font-size:clamp(18px,5vw,34px)}.score{font-size:clamp(44px,16vw,90px);font-weight:1000;letter-spacing:-.08em}.timer{text-align:center;margin:12px 0;font-variant-numeric:tabular-nums;font-size:clamp(36px,13vw,76px);font-weight:1000}.matchMeta{text-align:center;color:var(--muted)}
+    .scoreButtons{display:grid;grid-template-columns:1fr 1fr;gap:10px}.scoreButtons button{font-size:16px}.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.quick button{padding:10px;font-size:13px}.list{display:grid;gap:8px}.match{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.05)}.match.active{outline:2px solid var(--brand)}.badge{font-size:11px;border-radius:999px;padding:5px 8px;background:#20372b;color:var(--muted);font-weight:900}.badge.live{background:#123f29;color:#67ff9d}.badge.done{background:#3b3320;color:#ffd166}
+    table{width:100%;border-collapse:collapse;overflow:hidden;border-radius:16px}th,td{padding:9px 7px;border-bottom:1px solid var(--line);text-align:left;font-size:13px}th{color:var(--muted);font-size:11px;text-transform:uppercase}td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}.events{max-height:260px;overflow:auto}.event{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}.qrbox{display:grid;place-items:center;gap:10px;text-align:center}#qrImg{width:220px;height:220px;border-radius:18px;background:#fff;padding:8px}.toast{position:fixed;left:14px;right:14px;bottom:16px;z-index:10;background:#dfffea;color:#092115;border-radius:16px;padding:12px 14px;font-weight:900;box-shadow:0 12px 40px rgba(0,0,0,.35);transform:translateY(120%);transition:.25s}.toast.show{transform:translateY(0)}
+  </style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div class="logo"><div class="ball">⚽</div><div class="title"><h1>Foci Torna Vezérlő</h1><p>Telefonra optimalizált menetrend, eredmény és QR megosztás</p></div></div>
+    <button class="ghost" id="installBtn" hidden>Telepítés</button>
+  </div>
+  <nav aria-label="Gyors navigáció"><a href="#setup">Beállítás</a><a href="#live">Élő meccs</a><a href="#matches">Menetrend</a><a href="#table">Tabella</a><a href="#share">QR</a></nav>
+</header>
+<main class="grid">
+  <section id="setup" class="card half">
+    <h2>Torna beállítása</h2>
+    <label class="small" for="tournamentName">Torna neve</label>
+    <input id="tournamentName" placeholder="pl. Májusi Kupa">
+    <div class="row">
+      <div><label class="small" for="matchLength">Félidő / meccsidő (perc)</label><input id="matchLength" type="number" min="1" value="12"></div>
+      <div><label class="small" for="pauseLength">Szünet (perc)</label><input id="pauseLength" type="number" min="0" value="3"></div>
+    </div>
+    <label class="small" for="teamsInput">Csapatok (soronként egy)</label>
+    <textarea id="teamsInput" placeholder="U9 Zöldek&#10;U9 Fehérek&#10;Villám FC&#10;Sasok"></textarea>
+    <div class="row wrap" style="margin-top:10px"><button class="primary" id="generateBtn">Körmérkőzések létrehozása</button><button class="ghost" id="sampleBtn">Minta adatok</button><button class="danger" id="resetBtn">Törlés</button></div>
+    <p class="small">Minden adat a készülék böngészőjében mentődik. Ha több telefonnal használjátok, az export/import gombbal lehet átadni az állást.</p>
+  </section>
+
+  <section id="live" class="card half scoreboard">
+    <h2>Élő mérkőzés vezénylése</h2>
+    <select id="activeMatch"></select>
+    <p class="matchMeta" id="matchMeta">Nincs kiválasztott mérkőzés.</p>
+    <div class="teams"><div class="team"><span class="small" id="homeLabel">Hazai</span><strong id="homeName">—</strong></div><div class="score"><span id="homeScore">0</span>–<span id="awayScore">0</span></div><div class="team"><span class="small" id="awayLabel">Vendég</span><strong id="awayName">—</strong></div></div>
+    <div class="timer" id="timer">00:00</div>
+    <div class="row wrap"><button class="primary" id="startBtn">Indítás</button><button class="ghost" id="pauseBtn">Szünet</button><button class="blue" id="nextBtn">Következő</button><button class="danger" id="finishBtn">Lezárás</button></div>
+    <h3>Gyors eredmény és esemény</h3>
+    <div class="scoreButtons"><button id="homeGoal">+ Hazai gól</button><button id="awayGoal">+ Vendég gól</button><button id="homeMinus" class="ghost">− Hazai</button><button id="awayMinus" class="ghost">− Vendég</button></div>
+    <div class="quick" style="margin-top:10px"><button data-event="Sárga lap">🟨 Sárga</button><button data-event="Piros lap">🟥 Piros</button><button data-event="Sérülés">🚑 Sérülés</button><button data-event="Megjegyzés">📝 Megjegyzés</button></div>
+  </section>
+
+  <section id="matches" class="card two"><h2>Menetrend</h2><div id="matchList" class="list"></div></section>
+  <section class="card one"><h2>Eseménynapló</h2><div id="eventLog" class="events"></div></section>
+  <section id="table" class="card two"><h2>Tabella</h2><div id="standings"></div></section>
+  <section id="share" class="card one"><h2>QR megosztás</h2><div class="qrbox"><img id="qrImg" alt="QR-kód a megnyitott app linkjéhez"><input id="shareUrl" readonly><button class="primary" id="copyBtn">Link másolása</button><span class="small" id="qrHint"></span></div></section>
+  <section class="card"><h2>Mentés és átadás</h2><div class="row wrap"><button class="ghost" id="exportBtn">JSON export</button><label class="ghost" style="display:inline-flex;justify-content:center;align-items:center;border-radius:14px;padding:12px 14px;font-weight:800;cursor:pointer">JSON import<input id="importFile" type="file" accept="application/json" hidden></label></div></section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+const STORE='foci-torna-vezerlo-v1';
+const $=id=>document.getElementById(id);
+let state=load()||{name:'',length:12,pause:3,teams:[],matches:[],events:[],activeId:null};
+let deferredInstall=null;
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+function uid(){return Math.random().toString(36).slice(2,9)}
+function load(){try{return JSON.parse(localStorage.getItem(STORE))}catch{return null}}
+function save(){localStorage.setItem(STORE,JSON.stringify(state));render()}
+function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2200)}
+function mmss(s){s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function teamsFromInput(){return $('teamsInput').value.split('\n').map(x=>x.trim()).filter(Boolean)}
+function generateSchedule(){const teams=teamsFromInput();if(teams.length<2)return toast('Legalább két csapat kell.');let matches=[];let round=1;for(let i=0;i<teams.length;i++){for(let j=i+1;j<teams.length;j++){matches.push({id:uid(),round,home:teams[i],away:teams[j],homeScore:0,awayScore:0,status:'scheduled',elapsed:0,startedAt:null});round++}}state={...state,name:$('tournamentName').value.trim()||'Labdarúgó torna',length:+$('matchLength').value||12,pause:+$('pauseLength').value||0,teams,matches,events:[],activeId:matches[0]?.id||null};save();toast('Menetrend létrehozva.')} 
+function sample(){ $('tournamentName').value='Májusi Kupa';$('matchLength').value=12;$('pauseLength').value=3;$('teamsInput').value='U9 Zöldek\nU9 Fehérek\nVillám FC\nSasok';generateSchedule() }
+function active(){return state.matches.find(m=>m.id===state.activeId)||state.matches[0]}
+function currentElapsed(m){if(!m)return 0;return m.status==='live'&&m.startedAt?m.elapsed+(Date.now()-m.startedAt)/1000:m.elapsed}
+function addEvent(type,team=''){const m=active();if(!m)return toast('Válassz mérkőzést.');state.events.unshift({id:uid(),matchId:m.id,time:mmss(currentElapsed(m)),type,team,stamp:new Date().toISOString(),score:`${m.homeScore}-${m.awayScore}`});save()}
+function setStatus(status){const m=active();if(!m)return;if(status==='live'&&m.status!=='live'){m.startedAt=Date.now();m.status='live'}else if(status!=='live'){m.elapsed=currentElapsed(m);m.startedAt=null;m.status=status}save()}
+function score(side,delta){const m=active();if(!m)return;m[side+'Score']=Math.max(0,m[side+'Score']+delta);addEvent(delta>0?'Gól':'Gól visszavonva',side==='home'?m.home:m.away);save()}
+function nextMatch(){const i=state.matches.findIndex(m=>m.id===state.activeId);const n=state.matches.slice(i+1).find(m=>m.status!=='done')||state.matches.find(m=>m.status!=='done');if(n){state.activeId=n.id;save();toast('Következő mérkőzés kiválasztva.')}}
+function standings(){const rows=Object.fromEntries(state.teams.map(t=>[t,{team:t,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0}]));state.matches.filter(m=>m.status==='done').forEach(m=>{const h=rows[m.home],a=rows[m.away];h.p++;a.p++;h.gf+=m.homeScore;h.ga+=m.awayScore;a.gf+=m.awayScore;a.ga+=m.homeScore;if(m.homeScore>m.awayScore){h.w++;a.l++;h.pts+=3}else if(m.homeScore<m.awayScore){a.w++;h.l++;a.pts+=3}else{h.d++;a.d++;h.pts++;a.pts++}});return Object.values(rows).sort((a,b)=>b.pts-a.pts||((b.gf-b.ga)-(a.gf-a.ga))||b.gf-a.gf||a.team.localeCompare(b.team,'hu'))}
+function render(){state.name=state.name||'';$('tournamentName').value=state.name;$('matchLength').value=state.length;$('pauseLength').value=state.pause;$('teamsInput').value=state.teams.join('\n');const sel=$('activeMatch');sel.innerHTML=state.matches.length?state.matches.map(m=>`<option value="${m.id}" ${m.id===state.activeId?'selected':''}>${m.home} – ${m.away}</option>`).join(''):'<option>Nincs mérkőzés</option>';const m=active();$('homeName').textContent=m?.home||'—';$('awayName').textContent=m?.away||'—';$('homeScore').textContent=m?.homeScore??0;$('awayScore').textContent=m?.awayScore??0;$('timer').textContent=mmss(currentElapsed(m));$('matchMeta').textContent=m?`${state.name||'Torna'} • ${label(m.status)} • tervezett idő: ${state.length} perc`:'Nincs kiválasztott mérkőzés.';$('matchList').innerHTML=state.matches.map((x,i)=>`<button class="match ${x.id===state.activeId?'active':''}" data-pick="${x.id}"><span class="badge ${x.status}">${label(x.status)}</span><span><b>${i+1}. ${x.home} – ${x.away}</b><br><small>${mmss(currentElapsed(x))}</small></span><b>${x.homeScore}–${x.awayScore}</b></button>`).join('')||'<p class="small">Még nincs menetrend.</p>';$('eventLog').innerHTML=state.events.map(e=>`<div class="event"><span><b>${e.time}</b> ${e.type}<br><small>${e.team||''}</small></span><b>${e.score}</b></div>`).join('')||'<p class="small">Nincs esemény.</p>';$('standings').innerHTML='<table><thead><tr><th>Csapat</th><th class="num">M</th><th class="num">Gy</th><th class="num">D</th><th class="num">V</th><th class="num">Gk</th><th class="num">P</th></tr></thead><tbody>'+standings().map(r=>`<tr><td><b>${r.team}</b></td><td class="num">${r.p}</td><td class="num">${r.w}</td><td class="num">${r.d}</td><td class="num">${r.l}</td><td class="num">${r.gf-r.ga}</td><td class="num"><b>${r.pts}</b></td></tr>`).join('')+'</tbody></table>';updateQr()}
+function label(s){return {scheduled:'vár',live:'élő',paused:'szünet',done:'vége'}[s]||s}
+function updateQr(){const url=location.href.split('#')[0];$('shareUrl').value=url;$('qrImg').src='https://api.qrserver.com/v1/create-qr-code/?size=440x440&data='+encodeURIComponent(url);$('qrHint').textContent=location.protocol==='file:'?'Indíts helyi szervert (pl. python3 -m http.server), hogy a telefon is elérje.':'Olvasd be telefonnal ugyanazon a hálózaton.'}
+$('generateBtn').onclick=generateSchedule;$('sampleBtn').onclick=sample;$('resetBtn').onclick=()=>{if(confirm('Biztosan törlöd a tornát?')){localStorage.removeItem(STORE);state={name:'',length:12,pause:3,teams:[],matches:[],events:[],activeId:null};render()}};$('activeMatch').onchange=e=>{state.activeId=e.target.value;save()};$('startBtn').onclick=()=>setStatus('live');$('pauseBtn').onclick=()=>setStatus('paused');$('finishBtn').onclick=()=>{setStatus('done');addEvent('Mérkőzés lezárva')};$('nextBtn').onclick=nextMatch;$('homeGoal').onclick=()=>score('home',1);$('awayGoal').onclick=()=>score('away',1);$('homeMinus').onclick=()=>score('home',-1);$('awayMinus').onclick=()=>score('away',-1);document.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>addEvent(b.dataset.event));$('matchList').onclick=e=>{const b=e.target.closest('[data-pick]');if(b){state.activeId=b.dataset.pick;save();location.hash='live'}};$('copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText($('shareUrl').value);toast('Link kimásolva.')}catch{toast('Másold ki kézzel a link mezőből.')}};$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(state.name||'foci-torna')+'.json';a.click();URL.revokeObjectURL(a.href)};$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;state=JSON.parse(await f.text());save();toast('Importálva.')};window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredInstall=e;$('installBtn').hidden=false});$('installBtn').onclick=()=>deferredInstall?.prompt();setInterval(()=>{const m=active();if(m?.status==='live'){const limit=(+state.length||0)*60;if(limit&&currentElapsed(m)>=limit){setStatus('paused');toast('Lejárt a beállított játékidő.')}else render()}},1000);render();
+</script>
+</body>
+</html>

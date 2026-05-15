@@ -1,0 +1,13 @@
+{
+  "name": "Foci Torna Vezérlő",
+  "short_name": "Torna",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#07130d",
+  "theme_color": "#0f5f3a",
+  "lang": "hu",
+  "description": "Telefonra optimalizált labdarúgó torna vezérlő QR-kódos megosztással.",
+  "icons": [
+    { "src": "./icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
